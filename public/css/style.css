@@ -85,6 +85,12 @@
     text-shadow: -1px -1px 0 var(--base), 1px -1px 0 var(--base), -1px 1px 0 var(--base), 1px 1px 0 var(--base);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
 body {
     margin: auto;
     max-width: 850px;
@@ -533,8 +539,45 @@ code {
 .main .blog #content h1, 
 .main .blog #content h2, 
 .main .blog #content h3, 
-.main .blog #content h4 {
+.main .blog #content h4,
+.main .blog #content h5,
+.main .blog #content h6 {
     padding-top: 15px;
+    scroll-margin-top: 10px;
+}
+
+.main .blog #content .heading-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.main .blog #content .heading-hash {
+    display: inline-block;
+    color: var(--subtext);
+    margin-right: 0.35em;
+    user-select: none;
+    transition: color 0.15s ease;
+}
+
+.main .blog #content .heading-link:hover .heading-hash,
+.main .blog #content .heading-hash:hover {
+    color: var(--dblue);
+}
+
+.main .blog #content .heading-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--overlay);
+    text-underline-offset: 3px;
+}
+
+.main .blog #content .heading-hash:hover {
+    text-decoration: none;
+}
+
+.main .blog #content .heading-link:focus-visible {
+    outline: 2px solid var(--dblue);
+    outline-offset: 2px;
+    border-radius: 3px;
 }
 
 .main .blog #content p {

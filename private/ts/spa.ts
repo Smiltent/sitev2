@@ -6,6 +6,22 @@ import { initWS, apply } from "@/private/ts/ws.ts"
 const main = () => document.querySelector<HTMLElement>(".main")
 
 let teardown: (() => void) | null = null
+let currentPath = location.pathname + location.search
+
+function scrollToHash(hash: string) {
+    if (!hash) {
+        window.scrollTo({ top: 0, behavior: "instant" })
+        return
+    }
+
+    const id = decodeURIComponent(hash.slice(1))
+    const el = document.getElementById(id)
+    if (el) {
+        el.scrollIntoView()
+    } else {
+        window.scrollTo({ top: 0, behavior: "instant" })
+    }
+}
 
 async function navigate(url: string, push: boolean = true) {
     const target = new URL(url, location.origin)
@@ -24,7 +40,8 @@ async function navigate(url: string, push: boolean = true) {
             return
         }
 
-        const finalPath = finalURL.pathname + finalURL.search
+        const basePath = finalURL.pathname + finalURL.search
+        const finalPath = basePath + target.hash
         const html = await res.text()
         const title = res.headers.get("X-Title")
 
@@ -41,13 +58,14 @@ async function navigate(url: string, push: boolean = true) {
             document.title = title
         }
 
+        currentPath = basePath
         if (push) {
             history.pushState({}, "", finalPath)
-        } else if (finalPath !== location.pathname + location.search) {
+        } else if (finalPath !== location.pathname + location.search + location.hash) {
             history.replaceState({}, "", finalPath)
         }
 
-        window.scrollTo({ top: 0 })
+        scrollToHash(target.hash)
         teardown = mountView(finalURL.pathname) ?? null
         apply()
     } catch (err) {
@@ -80,11 +98,19 @@ document.addEventListener("click", (e: MouseEvent) => {
     const target = new URL(anchor.href)
     e.preventDefault()
 
-    if (target.pathname === location.pathname && target.search === location.search) return
+    if (target.pathname === location.pathname && target.search === location.search) {
+        if (target.hash) {
+            history.pushState({}, "", target.pathname + target.search + target.hash)
+            scrollToHash(target.hash)
+        }
+        return
+    }
     navigate(target.href)
 })
 
 window.addEventListener("popstate", () => {
+    const nextPath = location.pathname + location.search
+    if (nextPath === currentPath) return
     navigate(location.href, false)
 })
 

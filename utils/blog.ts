@@ -1,5 +1,5 @@
 
-import { marked, type Tokens } from "marked"
+import { Marked, type Tokens } from "marked"
 import path from "node:path"
 import fs from "node:fs"
 
@@ -51,18 +51,61 @@ export function timeAgo(dateStr: string, timeStr: string): string {
 const dir = path.join(process.cwd(), "blog")
 let posts = new Map<string, Post>()
 
-marked.use({
-    renderer: {
-        link(token: Tokens.Link) {
-            const text = this.parser.parseInline(token.tokens)
-            const title = token.title ? ` title="${token.title}"` : ""
-            const ext = /^(https?:)?\/\//i.test(token.href)
+const RESERVED_IDS = ["header", "content", "footer"]
 
-            const attrs = ext ? ' target="_blank"' : ""
-            return `<a href="${token.href}"${title}${attrs}>${text}</a>`
+function slugify(html: string): string {
+    const plain = html
+        .replace(/<[^>]+>/g, "")
+        .replace(/&#39;|&apos;/g, "'")
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/['’`]/g, "")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, "-")
+        .replace(/^-+|-+$/g, "")
+
+    return plain || "section"
+}
+
+function renderMarkdown(content: string): string {
+    const used = new Set<string>(RESERVED_IDS)
+
+    const parser = new Marked({
+        renderer: {
+            link(token: Tokens.Link) {
+                const text = this.parser.parseInline(token.tokens)
+                const title = token.title ? ` title="${token.title}"` : ""
+                const ext = /^(https?:)?\/\//i.test(token.href)
+
+                const attrs = ext ? ' target="_blank"' : ""
+                return `<a href="${token.href}"${title}${attrs}>${text}</a>`
+            },
+            heading(token: Tokens.Heading) {
+                const text = this.parser.parseInline(token.tokens)
+                const base = slugify(text)
+                let id = base
+                let i = 1
+                while (used.has(id)) {
+                    id = `${base}-${i++}`
+                }
+                used.add(id)
+
+                const hashes = "#".repeat(token.depth)
+                if (/<a[\s>]/i.test(text)) {
+                    return `<h${token.depth} id="${id}"><a class="heading-link heading-hash" href="#${id}">${hashes}</a>${text}</h${token.depth}>\n`
+                }
+
+                return `<h${token.depth} id="${id}"><a class="heading-link" href="#${id}"><span class="heading-hash" aria-hidden="true">${hashes}</span>${text}</a></h${token.depth}>\n`
+            }
         }
-    }
-})
+    })
+
+    return parser.parse(content, { async: false })
+}
 
 function parse(filename: string): Post | null {
     const raw = fs.readFileSync(path.join(dir, filename), "utf8")
@@ -81,7 +124,7 @@ function parse(filename: string): Post | null {
         date,
         time,
         image: meta["image"] || null,
-        html: marked.parse(content, { async: false }),
+        html: renderMarkdown(content),
         hidden: meta["hidden"] === "true",
         meta
     }
