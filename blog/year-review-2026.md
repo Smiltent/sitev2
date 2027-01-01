@@ -8,7 +8,7 @@ hidden: false
 ---
 
 ## How did I do?
-This year, I made 1010 commits on GitHub (last year - 687).  
+This year, I made 1014 commits on GitHub (last year - 687).  
 In total, I've made and started making 5 different projects.
 
 Ones I am most proud about are:
